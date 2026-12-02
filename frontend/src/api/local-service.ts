@@ -2,6 +2,7 @@ import { MODULE_BY_KEY } from '@/data/modules'
 import { allRows, listRows, resetRows, saveRows } from '@/data/local-store'
 import type { ActionResult, EntryRow, ModuleMeta, OverviewResult, PageResult } from '@/data/types'
 import { domainFor } from '@/domain'
+import { afterGenericAction, boundaryService, guardGenericAction } from '@/api/boundary-service'
 
 // 会写进数据的「往回走」动作：命中就把这条记录标成异常态，看板上能一眼看出来。
 const NEGATIVE_ACTIONS = ['撤回', '撤销', '作废', '拒绝', '驳回', '停用', '忽略', '下线', '回滚']
@@ -66,6 +67,11 @@ export function runAction(key: string, id: number, action: string): ActionResult
       return { ok: false, message: hold.message }
     }
   }
+  // 跨模块界址复办规则：分区原待办「确认分区」在缺少已签认新 A2 时必须拦截，不能把草稿直接置为已确认。
+  const boundaryGuard = guardGenericAction(key, rows[index], action)
+  if (boundaryGuard) {
+    return boundaryGuard
+  }
   const lastStatus = meta.statuses[meta.statuses.length - 1]
   const updated: EntryRow = {
     ...rows[index],
@@ -76,11 +82,17 @@ export function runAction(key: string, id: number, action: string): ActionResult
   const next = [...rows]
   next[index] = updated
   saveRows(key, next)
+  // 通用动作落盘后联动界址复办链路：撤回 A2 留证、分区提交草稿逐块核定并写回原待办、最终确认走 7 亩规则。
+  afterGenericAction(key, updated, action)
   return { ok: true, message: `${meta.entity}已${action}，当前状态「${target}」` }
 }
 
 export function resetModule(key: string): PageResult {
   resetRows(key)
+  // 样地 / 苗圃分区是界址复办场景的两端，重置任一端都把整套演练数据恢复到起点。
+  if (key === 'plot' || key === 'zone') {
+    boundaryService.resetScenario()
+  }
   return listEntries(key)
 }
 

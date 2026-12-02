@@ -36,6 +36,14 @@ export function allRows(): Record<string, EntryRow[]> {
   return cache
 }
 
+// 另一个浏览器页面（或另一个 Playwright 页面）写过同一份 localStorage 时，
+// 让本页缓存失效，下一次读取重新落盘，保证「两个分区页面同时提交」不丢更新。
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) cache = null
+  })
+}
+
 export function listRows(key: string): EntryRow[] {
   return allRows()[key] ?? []
 }

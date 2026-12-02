@@ -15,6 +15,32 @@
       </div>
     </header>
 
+    <div v-if="meta.key === 'plot'" class="cross-entry cross-entry-plot" data-testid="plot-boundary-entry">
+      <div class="cross-entry-text">
+        <strong>分区界址确认恢复 · 测界复办入口</strong>
+        <p>
+          A2 原测界 4 亩撤回后，旧凭据仍保留原位置与经手人。测绘人点「测界复办入口」用手机重新打开，
+          可恢复同一次测界现场稿、登记新界桩位置与 4 亩实测并完成样地复办签认；B1 已确认的 3 亩始终独立有效。
+        </p>
+      </div>
+      <RouterLink class="btn primary" data-testid="entry-boundary-recovery" to="/field/A2">
+        测界复办入口（A2 · 手机现场稿）
+      </RouterLink>
+    </div>
+
+    <div v-else-if="meta.key === 'zone'" class="cross-entry cross-entry-zone" data-testid="zone-boundary-entry">
+      <div class="cross-entry-text">
+        <strong>苗圃分区 · 界址确认核定台</strong>
+        <p>
+          受理原 A2（4 亩）与 B1（3 亩）相加的 7 亩草稿：按样地复办签认状态选择此刻应采用的界桩版，
+          逐块核定并把实际采用的原样地号与结果写回本待办。
+        </p>
+      </div>
+      <RouterLink class="btn primary" data-testid="entry-zone-review" to="/zone-boundary">
+        打开分区界址核定页（A2+B1 7 亩）
+      </RouterLink>
+    </div>
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -60,6 +86,22 @@
             >
               {{ action }}
             </button>
+            <RouterLink
+              v-if="meta.key === 'plot' && String(row['样地编号']) === 'A2'"
+              class="link cross-link"
+              data-testid="row-open-recovery-A2"
+              to="/field/A2"
+            >
+              测界复办入口
+            </RouterLink>
+            <RouterLink
+              v-if="meta.key === 'zone' && String(row['分区编号']) === 'ZONE-A2B1'"
+              class="link cross-link"
+              data-testid="row-open-zone-review"
+              to="/zone-boundary"
+            >
+              界址核定页
+            </RouterLink>
           </td>
         </tr>
         <tr v-if="!rows.length">
